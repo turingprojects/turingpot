@@ -85,7 +85,7 @@ Honestly, we thought a working proof of concept would be the easiest way to comm
 
 ## Customize the honeypot
 
-Edit [default.json](default.json), then rebuild or redeploy. The stock configuration serves puzzles at `/api/inventory`.
+Edit [default.json](default.json), then rebuild or redeploy. The upstream configuration served puzzles at `/api/inventory`; this fork uses its own texts and serves them at `/api/stock-positions`, so the decoy does not match the published defaults.
 
 | Setting | What it changes |
 | --- | --- |
@@ -102,5 +102,14 @@ For example, to present a stock audit, set `collectionName` to `Stock audit`, se
 Each build generates a random 256-bit key to encrypt and authenticate the cursor that lets a visitor resume a puzzle sequence. Cursors are bound to the hostname and expire after one hour. A new key invalidates cursors from the previous build.
 
 To keep sessions working across releases, set `TURINGPOT_KEY` to a fixed 64-character hexadecimal secret. Generate it with `openssl rand -hex 32` and store it with `npx wrangler secret put TURINGPOT_KEY` or as a sensitive environment variable on Vercel.
+
+### Report signals to the Turing MCP (Cloudflare Workers)
+
+Besides the log, each signal can be sent to the Turing MCP (`/hooks/turingpot`), which checks it, stores it and alerts the team. The request is a `POST` of the event as JSON (without `ja4`), signed with HMAC-SHA256 over `<unix seconds>.<body>`: the timestamp goes in `X-Turingpot-Timestamp` and the hexadecimal signature in `X-Turingpot-Signature`. One attempt, no retries, after the response (`ctx.waitUntil`); a lost report stays in the log.
+
+- `TURINGPOT_MCP_URL` (a plain variable in [wrangler.jsonc](wrangler.jsonc)): the receiver, `https://` only.
+- `TURINGPOT_WEBHOOK_SECRET` (a secret): at least 32 characters, the same value as `TURINGPOT_WEBHOOK_SECRET` in the MCP's `.env`. Generate it with `openssl rand -hex 32` and store it with `npx wrangler secret put TURINGPOT_WEBHOOK_SECRET`.
+
+Without both, nothing is sent and the Worker behaves as before. The MCP only accepts events whose `hostname` is its configured pot domain (or a subdomain of it).
 
 [MIT license](LICENSE)
