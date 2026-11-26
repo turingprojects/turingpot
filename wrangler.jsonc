@@ -5,6 +5,11 @@
   "assets": {
     "directory": "./.turingpot/public"
   },
+  // Receiver of the signed signals (src/report.js). Nothing is sent until the
+  // TURINGPOT_WEBHOOK_SECRET secret is set as well.
+  "vars": {
+    "TURINGPOT_MCP_URL": "https://m.turingprojects.net/hooks/turingpot"
+  },
   "observability": {
     "enabled": true,
     "logs": {
